@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+require("dotenv").config();
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const app = express();
 const port = 5000;
@@ -7,7 +8,10 @@ const port = 5000;
 app.use(express.json());
 app.use(cors());
 
-const uri = process.env.MONGODB_URI;
+// const uri =
+//   "mongodb+srv://my_next:1o8BfEs1nIfhH5nb@cluster0.d2halvx.mongodb.net/?appName=Cluster0";
+// const uri = process.env.MONGODB_URI;
+const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.d2halvx.mongodb.net/?appName=Cluster0`;
 
 const client = new MongoClient(uri, {
   serverApi: {
@@ -18,8 +22,7 @@ const client = new MongoClient(uri, {
 });
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
     const my_next_flowers = client.db("my_next_flowers");
     const flowersCollection = my_next_flowers.collection("flowers");
 
@@ -29,7 +32,19 @@ async function run() {
       res.send(result);
     });
     app.get("/flowers", async (req, res) => {
-      const result = await flowersCollection.find().limit(6).toArray();
+      const result = await flowersCollection
+        .find()
+        .sort({ rating: -1 })
+        .limit(6)
+        .toArray();
+      res.send(result);
+    });
+    app.get("/latest-flowers", async (req, res) => {
+      const result = await flowersCollection
+        .find()
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .toArray();
       res.send(result);
     });
     app.get("/all-flowers", async (req, res) => {
@@ -72,8 +87,7 @@ async function run() {
       res.send(result);
     });
 
-    // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
+    // await client.db("admin").command({ ping: 1 });
     console.log(
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
